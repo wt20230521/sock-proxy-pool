@@ -17,7 +17,7 @@
 
 ## 快速开始
 
-1. 下载 [deploy/pages-dragdrop.zip](deploy/pages-dragdrop.zip)，**只拖这一个 zip** 进 Cloudflare Pages 创建项目
+1. 下载 [pages-dragdrop.zip](pages-dragdrop.zip)，**只拖这一个 zip** 进 Cloudflare Pages 创建项目
 2. 绑定 KV：变量名 `PROXY_CACHE`（命名空间名随意），并添加环境变量 `MAX_CHECKS=50`
 3. 浏览器打开 API 预热一次（URL 末尾加 `&wait=1`），再把下面的地址填进 Socks2VLESS：
 
