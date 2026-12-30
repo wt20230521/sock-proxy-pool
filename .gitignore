@@ -1,0 +1,24 @@
+# 本地数据快照（运行时从 CDN 拉取，不随仓库分发）
+all.csv
+
+# 工作区元数据与本地笔记（不上传）
+.workbuddy/
+
+# 构建中间目录（deploy/*.zip 与 deploy/worker.js 会保留，方便直接下载部署）
+deploy/pages-dragdrop/
+deploy/pages-wrangler/
+deploy/README.md
+
+# 本地环境与密钥
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+*.pem
+*.key
+
+# 依赖与日志
+node_modules/
+*.log
+.DS_Store
+Thumbs.db
