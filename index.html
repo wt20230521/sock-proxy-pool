@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>socks5代理池</title>
+<meta name="description" content="基于 proxifly/free-proxy-list 的免费代理池，按地区聚合，支持 SOCKS5/HTTP/HTTPS/SOCKS4，导出 JSON/TXT/CSV">
+<link rel="stylesheet" href="assets/style.css">
+</head>
+<body>
+
+<header class="site-header">
+  <div class="wrap head-inner">
+    <div class="brand">
+      <span class="brand-mark">S5</span>
+      <div>
+        <h1>socks5代理池</h1>
+        <p class="brand-sub">按地区聚合的免费代理池 · 上游每 5 分钟更新</p>
+      </div>
+    </div>
+    <div class="head-meta">
+      <span class="pill" id="srcPill">数据源加载中</span>
+      <button class="btn-ghost" id="refreshBtn" type="button">刷新</button>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+  <section class="stats" id="stats">
+    <div class="stat"><span class="stat-num" id="statTotal">—</span><span class="stat-lbl">池内代理总数</span></div>
+    <div class="stat"><span class="stat-num" id="statRegion">—</span><span class="stat-lbl">地区</span></div>
+    <div class="stat"><span class="stat-num" id="statSocks5">—</span><span class="stat-lbl">SOCKS5</span></div>
+    <div class="stat"><span class="stat-num" id="statHttp">—</span><span class="stat-lbl">HTTP</span></div>
+    <div class="stat"><span class="stat-num" id="statUpdated">—</span><span class="stat-lbl">上游更新</span></div>
+  </section>
+
+  <section class="notice" id="qualityNotice" hidden></section>
+
+  <section class="loading" id="loading">
+    <div class="spinner"></div>
+    <p id="loadingText">正在拉取代理池数据…</p>
+  </section>
+
+  <section class="error" id="error" hidden>
+    <h2>数据加载失败</h2>
+    <p id="errorText"></p>
+    <div class="err-actions">
+      <button class="btn" id="retryBtn" type="button">重试</button>
+      <details>
+        <summary>手动指定数据源</summary>
+        <input type="url" id="customUrl" placeholder="https://.../proxies/all/data.csv">
+        <button class="btn" id="customBtn" type="button">加载</button>
+      </details>
+    </div>
+  </section>
+
+  <section class="main-body" id="body" hidden>
+
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="搜索地区码 / 国家 / 城市，如 US、日本、东京">
+      <div class="sorts">
+        <label>排序</label>
+        <select id="sort">
+          <option value="count">按数量</option>
+          <option value="code">按地区码</option>
+          <option value="name">按名称</option>
+        </select>
+      </div>
+      <label class="switch">
+        <input type="checkbox" id="hideTiny" checked>
+        <span>隐藏少于 5 条的地区</span>
+      </label>
+    </div>
+
+    <div class="region-head">
+      <h2>地区</h2>
+      <span class="hint">点击卡片选择地区，可多选</span>
+      <button class="btn-ghost" id="clearBtn" type="button" hidden>清空选择</button>
+    </div>
+
+    <div class="grid" id="grid"></div>
+    <p class="empty" id="noResult" hidden>没有匹配的地区</p>
+
+  </section>
+
+  <section class="panel" id="panel" hidden>
+    <div class="panel-head">
+      <h2 id="panelTitle">已选地区</h2>
+      <span class="pill pill-strong" id="panelCount">0 条</span>
+    </div>
+
+    <div class="live-bar">
+      <label class="switch">
+        <input type="checkbox" id="liveToggle" checked>
+        <span>实时存活校验（调用 /api/proxies，只返回当前能连通的代理）</span>
+      </label>
+      <span class="live-note" id="liveNote"></span>
+    </div>
+
+    <div class="panel-grid">
+
+      <div class="field">
+        <div class="field-head">
+          <label>协议</label>
+          <span class="note" id="protoNote"></span>
+        </div>
+        <div class="chips" id="protoChips">
+          <button class="chip active" data-proto="all" type="button">全部</button>
+          <button class="chip" data-proto="socks5" type="button">SOCKS5</button>
+          <button class="chip" data-proto="http" type="button">HTTP</button>
+          <button class="chip" data-proto="https" type="button">HTTPS</button>
+          <button class="chip chip-legacy" data-proto="socks4" type="button" title="1990 年代的旧协议：无认证、无 UDP、无 IPv6，SOCKS4a 才支持域名解析。已被 SOCKS5 取代，仅旧系统仍需使用。">SOCKS4 <span class="tag">旧</span></button>
+        </div>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label>输出数量</label>
+          <span class="note" id="qtyNote"></span>
+        </div>
+        <div class="chips" id="qtyChips">
+          <button class="chip" data-qty="10" type="button">10</button>
+          <button class="chip" data-qty="20" type="button">20</button>
+          <button class="chip" data-qty="30" type="button">30</button>
+          <button class="chip" data-qty="40" type="button">40</button>
+          <button class="chip active" data-qty="50" type="button">50</button>
+        </div>
+        <p class="dim" id="qtyHint">免费档单次最多校验 50 个代理，50 即输出上限；超过 50 的部分不会被实时校验，意义不大。</p>
+      </div>
+
+      <div class="field" id="distField">
+        <div class="field-head">
+          <label>地区分配</label>
+          <span class="note" id="distNote"></span>
+        </div>
+        <div class="chips" id="distChips">
+          <button class="chip active" data-dist="balance" type="button" title="名额均摊给每个已选地区，保证每个地区都出现">均衡</button>
+          <button class="chip" data-dist="proportion" type="button" title="按各地区数据源数量比例分配，大地区占大头">按源量</button>
+        </div>
+        <p class="dim" id="distHint">均衡：名额均摊，每个已选地区都会出现；按源量：按数据源多少分配，源多的地区会占大部分名额。</p>
+      </div>
+
+      <div class="field">
+        <div class="field-head">
+          <label>输出格式</label>
+          <span class="note" id="fmtNote"></span>
+        </div>
+        <div class="chips" id="fmtChips">
+          <button class="chip active" data-fmt="json" type="button">.json</button>
+          <button class="chip" data-fmt="txt" type="button">.txt</button>
+          <button class="chip" data-fmt="csv" type="button">.csv</button>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="api-url-box" id="apiUrlBox" hidden>
+      <div class="field-head">
+        <label>聚合 API URL（Socks2VLESS 订阅源）</label>
+        <span class="note">每访问一次重新校验一次活代理</span>
+      </div>
+      <div class="api-url-wrap">
+        <input type="text" id="apiUrlInput" readonly placeholder="选择地区后生成聚合 URL">
+        <button class="btn" id="apiUrlCopyBtn" type="button">复制</button>
+      </div>
+    </div>
+
+    <div class="out-head">
+      <div class="out-meta">
+        <span id="outSummary">—</span>
+      </div>
+      <div class="out-actions">
+        <button class="btn" id="copyBtn" type="button">复制</button>
+        <button class="btn btn-primary" id="downloadBtn" type="button">下载</button>
+      </div>
+    </div>
+
+    <pre class="out" id="out"></pre>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <div class="wrap">
+    <p>数据源：<a href="https://github.com/proxifly/free-proxy-list" target="_blank" rel="noopener">proxifly/free-proxy-list</a>　上游每 5 分钟重新抓取校验，本页为纯静态聚合，不存储任何数据。</p>
+    <p class="dim">列表中的数量为上游清单条数。免费代理失效极快，实测抽样存活率约 25%~30%，使用前请自行验证。请遵守目标站点与服务提供方的使用条款。</p>
+  </div>
+</footer>
+
+<script src="assets/i18n.js"></script>
+<script src="assets/app.js"></script>
+</body>
+</html>
