@@ -1,0 +1,22 @@
+# Cloudflare Pages 直接上传（Wrangler CLI / Dashboard）时的排除清单
+# 语法同 .gitignore。这些文件只在本地开发/测试用，不需要部署到线上。
+
+all.csv
+test_smoke.js
+test_smoke_api.mjs
+probe_test.py
+*.log
+
+# 构建脚本与其产物（deploy/ 才是上传内容，不要把生成物再塞进去）
+build_deploy.py
+deploy/
+
+# 工作区元数据 / 依赖 / 密钥
+.workbuddy/
+.git/
+.gitignore
+.dev.vars
+.dev.vars.*
+.env
+.env.*
+node_modules/
